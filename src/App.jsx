@@ -1,0 +1,82 @@
+import { useEffect, useMemo, useState } from "react";
+import { DEFAULT_STATE } from "./data/constants";
+import { useCatalog } from "./data/useCatalog";
+import { deriveMovies } from "./data/deriveMovies";
+import { Toolbar } from "./components/Toolbar";
+import { MovieTable } from "./components/MovieTable";
+import { MovieDetailPanel } from "./components/MovieDetailPanel";
+import "./App.css";
+
+const REVEAL_STEP = 100;
+
+function App() {
+  const [state, setState] = useState({ ...DEFAULT_STATE });
+  const [selectedMovie, setSelectedMovie] = useState(null);
+  const [revealCount, setRevealCount] = useState(REVEAL_STEP);
+  const { movies, loading, error } = useCatalog();
+
+  const visibleMovies = useMemo(
+    () => deriveMovies(movies, state),
+    [movies, state],
+  );
+
+  // The whole catalog is already loaded locally, so a filter/decade/genre
+  // change doesn't need a network round trip — just reset how much of the
+  // freshly-filtered list is rendered. Sort changes don't need a reset:
+  // re-sorting an already-revealed set is instant either way.
+  useEffect(() => {
+    setRevealCount(REVEAL_STEP);
+  }, [state.yearStart, state.yearEnd, state.genres, state.search]);
+
+  const shownMovies = visibleMovies.slice(0, revealCount);
+  const hasMore = revealCount < visibleMovies.length;
+
+  function handleSort(key) {
+    setState((s) => ({ ...s, sort: key }));
+  }
+
+  function handleClear() {
+    setState({ ...DEFAULT_STATE });
+  }
+
+  function handleLoadMore() {
+    setRevealCount((c) => Math.min(c + REVEAL_STEP, visibleMovies.length));
+  }
+
+  return (
+    <div className="card">
+      <Toolbar state={state} setState={setState} />
+
+      {error ? (
+        <div className="status-message">Couldn't load movies: {error}</div>
+      ) : loading ? (
+        <div className="status-message">Loading films…</div>
+      ) : (
+        <MovieTable
+          movies={shownMovies}
+          sort={state.sort}
+          onSort={handleSort}
+          hasMore={hasMore}
+          onLoadMore={handleLoadMore}
+          onClear={handleClear}
+          onSelectMovie={setSelectedMovie}
+        />
+      )}
+
+      <div className="credits">
+        <span>
+          This product uses the TMDB API but is not endorsed or certified by
+          TMDB. Additional data from OMDb.
+        </span>
+      </div>
+
+      <MovieDetailPanel
+        movie={selectedMovie}
+        sort={state.sort}
+        onClose={() => setSelectedMovie(null)}
+      />
+    </div>
+  );
+}
+
+export default App;

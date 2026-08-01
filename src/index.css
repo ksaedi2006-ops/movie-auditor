@@ -1,0 +1,41 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #0a0a0a;
+  --hairline: rgba(255, 255, 255, 0.07);
+  --text-primary: #ededed;
+  --text-secondary: #7e7e7e;
+  --accent: #c9a227;
+  --accent-dim: rgba(201, 162, 39, 0.35);
+  --swatch-a: #161616;
+  --swatch-b: #1c1c1c;
+  --row-hover: rgba(255, 255, 255, 0.03);
+  --font-ui: "IBM Plex Sans", sans-serif;
+  --font-data: "JetBrains Mono", monospace;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+}
+
+/* The outer page never scrolls — only .row-list does. Previously the card
+   could exceed the viewport and the page scrolled too, so mouse-wheel input
+   moved the outer page first instead of reliably reaching the inner list.
+   The app fills the viewport edge-to-edge rather than sitting as a centered
+   card with visible gaps around it. */
+#root {
+  height: 100vh;
+}
+
+a {
+  color: inherit;
+}

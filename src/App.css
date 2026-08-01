@@ -1,0 +1,764 @@
+.card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* Toolbar */
+.toolbar {
+  flex-shrink: 0;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.logo-mark {
+  width: 30px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.logo-text-primary {
+  color: var(--text-primary);
+}
+
+.logo-text-accent {
+  color: var(--accent);
+}
+
+/* Each filter group gets its own micro-label and a hairline divider from
+   the previous group, so the toolbar reads as named zones instead of one
+   undifferentiated band of buttons. */
+.toolbar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 22px;
+  border-left: 1px solid var(--hairline);
+}
+
+.search-group {
+  margin-left: auto;
+}
+
+.search-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 2px 0;
+  width: 200px;
+}
+
+.search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.search-input:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+.toolbar-group-label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.year-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.year-slider-track {
+  position: relative;
+  width: 220px;
+  height: 24px;
+  cursor: pointer;
+}
+
+.year-slider-rail {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--hairline);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.year-slider-range {
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--accent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+/* Custom pointer-driven handles rather than native input[type=range]
+   thumbs — a 24px hit area (visible dot stays a slim 12px) with pointer
+   capture on press, so a drag can't "lose" the handle even if the cursor
+   drifts a few pixels off it mid-drag. touch-action:none stops touchscreens
+   from scrolling the page instead of dragging. */
+.year-slider-handle {
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.year-slider-handle:active {
+  cursor: grabbing;
+}
+
+.year-slider-handle-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  pointer-events: none;
+}
+
+.year-slider-handle:focus-visible .year-slider-handle-dot {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.year-slider-label {
+  font-family: var(--font-data);
+  font-size: 12px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  min-width: 78px;
+}
+
+.genre-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.genre-chip {
+  background: none;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.genre-chip:hover:not(.active) {
+  border-color: var(--accent-dim);
+  color: var(--text-primary);
+}
+
+.genre-chip.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.clear-link {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+/* Column header row — deliberately lighter than the toolbar (less padding,
+   tighter tracking) so the two stacked control bands don't read as equal
+   weight; the row list below should feel like the main event. */
+.header-row {
+  flex-shrink: 0;
+  padding: 6px 24px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 1;
+  /* .table-scroll is a column flex container, so header-row's width is a
+     cross-axis "stretch" size, not protected by the flex min-content floor
+     the way main-axis sizing is — without this it stays clamped to the
+     viewport width and its overflowing columns just paint outside its box,
+     which desyncs it from .row-list's actual (wider) scrollable extent. */
+  min-width: min-content;
+}
+
+.col-rank {
+  width: 28px;
+  flex-shrink: 0;
+}
+
+.col-title {
+  width: 280px;
+  flex-shrink: 0;
+}
+
+.col-genre {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.col-score {
+  width: 100px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--hairline);
+  padding-left: 14px;
+}
+
+/* The one flexible column — absorbs whatever width is left over on wide
+   viewports instead of leaving it empty, while never shrinking below a
+   readable minimum on narrow ones. */
+.col-credits {
+  /* An explicit width (not just min-width) makes flex-basis:auto resolve to
+     a definite 160px instead of this item's own content size — otherwise a
+     row's intrinsic/shrink-to-fit width is computed from its actual cast
+     text (long for some rows, short for others, unlike the header's fixed
+     "Director / Cast" label), desyncing each row's total width from the
+     header's and from each other. flex-grow still lets it fill leftover
+     space on wide viewports where the row already has a definite width. */
+  flex: 1 1 auto;
+  width: 160px;
+  min-width: 160px;
+  border-left: 1px solid var(--hairline);
+  padding-left: 14px;
+  overflow: hidden;
+}
+
+.header-row .col-rank,
+.header-row .col-title,
+.header-row .col-genre,
+.header-row .col-credits {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.header-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  background: none;
+  border-bottom: 2px solid transparent;
+  padding-bottom: 6px;
+  text-align: left;
+}
+
+.header-cell svg {
+  flex-shrink: 0;
+}
+
+.header-cell:hover:not(.active) {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent-dim);
+}
+
+.header-cell.active {
+  color: var(--accent);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+
+/* Wraps header-row + row-list so they scroll horizontally together as one
+   unit on viewports too narrow for all columns, keeping them aligned. */
+.table-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: auto;
+}
+
+/* Row list — fills whatever space remains under the toolbar/header inside
+   the viewport-constrained card, so this is the only element that scrolls. */
+.row-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Without this, the browser implicitly computes overflow-x as "auto" too
+     (per spec, whenever overflow-y isn't "visible"), so .row-list quietly
+     grew its own independent horizontal scroll context — desynced from the
+     header whenever .table-scroll's horizontal scroll moved, leaving rows
+     rendered off-screen to the left while the header had already shifted. */
+  overflow-x: hidden;
+  /* Setting overflow to anything but "visible" also disables an element's
+     automatic min-content width — without restoring it, .row-list collapses
+     to the viewport width instead of matching .header-row's full (wider)
+     content width, so on mobile it scrolled out from under the header
+     entirely instead of revealing the right-side columns. */
+  min-width: min-content;
+}
+
+.movie-row {
+  padding: 6px 24px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--hairline);
+  cursor: pointer;
+}
+
+.movie-row:hover {
+  background: var(--row-hover);
+}
+
+.rank-cell {
+  font-family: var(--font-data);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.title-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.poster-swatch {
+  width: 40px;
+  height: 60px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.title-text {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.title-year {
+  color: var(--text-secondary);
+}
+
+.genre-cell {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.credits-director {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.credits-cast {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.score-cell {
+  font-family: var(--font-data);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.score-cell.active {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.status-message {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
+.status-message .clear-link {
+  font-size: inherit;
+}
+
+.credits {
+  flex-shrink: 0;
+  padding: 10px 24px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.credits img {
+  height: 12px;
+}
+
+/* Movie detail slide-over */
+.detail-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 10;
+  animation: detail-fade-in 0.2s ease-out;
+}
+
+@keyframes detail-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.detail-panel {
+  position: relative;
+  width: 480px;
+  max-width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--bg);
+  border-left: 1px solid var(--hairline);
+  padding: 24px;
+  animation: detail-slide-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes detail-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.detail-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid var(--hairline);
+  background: none;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.detail-close:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+.detail-header {
+  display: flex;
+  gap: 16px;
+  padding-right: 36px;
+}
+
+.detail-poster {
+  width: 100px;
+  height: 150px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.detail-poster-placeholder {
+  background: var(--swatch-a);
+}
+
+.detail-title {
+  font-family: var(--font-ui);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 6px;
+}
+
+.detail-meta {
+  font-family: var(--font-data);
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.detail-director {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.detail-director-name {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.detail-genres {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.detail-scores {
+  display: flex;
+  gap: 16px;
+  margin: 20px 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.detail-score {
+  flex: 1;
+  text-align: center;
+}
+
+.detail-score-label {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.detail-score-value {
+  font-family: var(--font-data);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* Only the metric matching the table's active sort stays gold here — gold
+   means "this is the ranking you chose" everywhere in the app, not just
+   "this is a score". */
+.detail-score-value.active {
+  color: var(--accent);
+}
+
+.detail-section {
+  margin-bottom: 22px;
+}
+
+.detail-section-title {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+}
+
+.detail-overview {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.detail-trailer {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--swatch-a);
+}
+
+.detail-trailer iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.detail-cast {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.detail-cast-photo {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px;
+  object-fit: cover;
+  margin-bottom: 6px;
+}
+
+.detail-cast-photo-placeholder {
+  background: var(--swatch-b);
+}
+
+.detail-cast-name {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.detail-cast-character {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.detail-providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.detail-provider-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.detail-providers-attribution {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin: 10px 0 0;
+}
+
+/* Responsive breakpoints
+   Below 1024px there isn't room for the full-width column set at their
+   desktop sizes, so tighten padding and column widths first — the
+   .table-scroll fallback above only kicks in once even that isn't enough. */
+@media (max-width: 1023px) {
+  .toolbar,
+  .header-row,
+  .movie-row {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .col-title {
+    width: 220px;
+  }
+
+  .col-genre {
+    width: 90px;
+  }
+
+  .col-score {
+    width: 92px;
+  }
+
+  .header-cell {
+    letter-spacing: 0.01em;
+  }
+
+  .poster-swatch {
+    width: 32px;
+    height: 48px;
+  }
+}
+
+@media (max-width: 640px) {
+
+  .toolbar,
+  .header-row,
+  .movie-row {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .toolbar {
+    gap: 14px;
+  }
+
+  .col-title {
+    width: 170px;
+  }
+
+  .col-genre {
+    width: 70px;
+  }
+
+  .col-score {
+    width: 88px;
+    padding-left: 10px;
+  }
+
+  .detail-panel {
+    padding: 16px;
+  }
+
+  .detail-cast {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
