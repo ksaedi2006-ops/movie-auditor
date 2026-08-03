@@ -760,12 +760,13 @@
   .genre-chips {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    gap: 5px;
   }
 
   .genre-chip {
     text-align: center;
-    padding: 6px 4px;
+    padding: 3px 4px;
+    font-size: 10px;
   }
 
   .col-title {
