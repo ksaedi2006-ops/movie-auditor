@@ -32,7 +32,7 @@ export function MovieTable({
   return (
     // Columns have fixed, non-shrinking widths (see .col-* in App.css), so on
     // viewports too narrow to fit them all this wrapper scrolls horizontally
-    // as a single unit — header and rows stay column-aligned — instead of
+    // as a single unit - header and rows stay column-aligned - instead of
     // squeezing text unreadably or breaking the layout.
     <div className="table-scroll">
       <div className="header-row">

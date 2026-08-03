@@ -126,7 +126,7 @@
 }
 
 /* Custom pointer-driven handles rather than native input[type=range]
-   thumbs — a 24px hit area (visible dot stays a slim 12px) with pointer
+   thumbs - a 24px hit area (visible dot stays a slim 12px) with pointer
    capture on press, so a drag can't "lose" the handle even if the cursor
    drifts a few pixels off it mid-drag. touch-action:none stops touchscreens
    from scrolling the page instead of dragging. */
@@ -208,7 +208,7 @@
   white-space: nowrap;
 }
 
-/* Column header row — deliberately lighter than the toolbar (less padding,
+/* Column header row - deliberately lighter than the toolbar (less padding,
    tighter tracking) so the two stacked control bands don't read as equal
    weight; the row list below should feel like the main event. */
 .header-row {
@@ -223,7 +223,7 @@
   z-index: 1;
   /* .table-scroll is a column flex container, so header-row's width is a
      cross-axis "stretch" size, not protected by the flex min-content floor
-     the way main-axis sizing is — without this it stays clamped to the
+     the way main-axis sizing is - without this it stays clamped to the
      viewport width and its overflowing columns just paint outside its box,
      which desyncs it from .row-list's actual (wider) scrollable extent. */
   min-width: min-content;
@@ -251,12 +251,12 @@
   padding-left: 14px;
 }
 
-/* The one flexible column — absorbs whatever width is left over on wide
+/* The one flexible column - absorbs whatever width is left over on wide
    viewports instead of leaving it empty, while never shrinking below a
    readable minimum on narrow ones. */
 .col-credits {
   /* An explicit width (not just min-width) makes flex-basis:auto resolve to
-     a definite 160px instead of this item's own content size — otherwise a
+     a definite 160px instead of this item's own content size - otherwise a
      row's intrinsic/shrink-to-fit width is computed from its actual cast
      text (long for some rows, short for others, unlike the header's fixed
      "Director / Cast" label), desyncing each row's total width from the
@@ -324,7 +324,7 @@
   overflow-x: auto;
 }
 
-/* Row list — fills whatever space remains under the toolbar/header inside
+/* Row list - fills whatever space remains under the toolbar/header inside
    the viewport-constrained card, so this is the only element that scrolls. */
 .row-list {
   flex: 1;
@@ -332,12 +332,12 @@
   overflow-y: auto;
   /* Without this, the browser implicitly computes overflow-x as "auto" too
      (per spec, whenever overflow-y isn't "visible"), so .row-list quietly
-     grew its own independent horizontal scroll context — desynced from the
+     grew its own independent horizontal scroll context - desynced from the
      header whenever .table-scroll's horizontal scroll moved, leaving rows
      rendered off-screen to the left while the header had already shifted. */
   overflow-x: hidden;
   /* Setting overflow to anything but "visible" also disables an element's
-     automatic min-content width — without restoring it, .row-list collapses
+     automatic min-content width - without restoring it, .row-list collapses
      to the viewport width instead of matching .header-row's full (wider)
      content width, so on mobile it scrolled out from under the header
      entirely instead of revealing the right-side columns. */
@@ -598,7 +598,7 @@
   color: var(--text-primary);
 }
 
-/* Only the metric matching the table's active sort stays gold here — gold
+/* Only the metric matching the table's active sort stays gold here - gold
    means "this is the ranking you chose" everywhere in the app, not just
    "this is a score". */
 .detail-score-value.active {
@@ -696,7 +696,7 @@
 
 /* Responsive breakpoints
    Below 1024px there isn't room for the full-width column set at their
-   desktop sizes, so tighten padding and column widths first — the
+   desktop sizes, so tighten padding and column widths first - the
    .table-scroll fallback above only kicks in once even that isn't enough. */
 @media (max-width: 1023px) {
   .toolbar,

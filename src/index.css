@@ -27,7 +27,7 @@ body {
   font-family: var(--font-ui);
 }
 
-/* The outer page never scrolls — only .row-list does. Previously the card
+/* The outer page never scrolls - only .row-list does. Previously the card
    could exceed the viewport and the page scrolled too, so mouse-wheel input
    moved the outer page first instead of reliably reaching the inner list.
    The app fills the viewport edge-to-edge rather than sitting as a centered

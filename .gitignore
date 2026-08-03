@@ -27,3 +27,5 @@ dist-ssr
 # Local tooling artifacts, not app source
 .claude/skills
 .impeccable
+.vercel
+.env*

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds a static, pre-merged TMDB+OMDb movie catalog and writes it to
 // public/movies.json. Runs on a schedule (see .github/workflows), never in
-// the browser — this is the whole point: visitors load one static JSON file
+// the browser - this is the whole point: visitors load one static JSON file
 // instead of every browser calling TMDB/OMDb directly, so neither API key
 // ships to the client and the shared OMDb quota is spent once per build,
 // not once per visitor.
@@ -45,7 +45,7 @@ const ERAS = [
   { start: 1900, end: 1929 },
 ];
 
-// Kept in sync with src/data/constants.js's TMDB_GENRE_MAP by hand — this
+// Kept in sync with src/data/constants.js's TMDB_GENRE_MAP by hand - this
 // script runs standalone in CI, outside the Vite/browser build graph.
 const TMDB_GENRE_MAP = {
   28: "Action",
@@ -106,7 +106,7 @@ async function fetchEra(era) {
 
 // /movie/{id} already returns imdb_id at the top level, so appending
 // credits gets us cast/director in the same request that used to fetch
-// external_ids alone — no extra call, just more of the response used.
+// external_ids alone - no extra call, just more of the response used.
 const CAST_LIMIT = 6;
 
 async function fetchMovieCredits(tmdbId) {
@@ -212,17 +212,17 @@ async function enrichMovie(raw) {
 // (visible in movie.tmdb/imdb/rtCritic/metacritic), but each also gets a
 // same-named `${key}Weighted` field used only for sort order. That field
 // pulls thin-sample scores toward the year's mean (IMDb's own Top 250 uses
-// the same idea — see the "Chaos Class" case: a real, well-voted 9.2 that
+// the same idea - see the "Chaos Class" case: a real, well-voted 9.2 that
 // still doesn't crack IMDb's public list because their formula down-weights
 // it). Weighting is computed per release year, not globally, because
-// expected vote counts differ hugely by era — one global confidence
+// expected vote counts differ hugely by era - one global confidence
 // constant would over-smooth old films that never had a modern-sized
 // audience to begin with.
 //
 // The confidence signal (v) uses each source's own real vote count where
 // we have one, not a single TMDB-based proxy for everything: TMDB's own
 // vote_count for the tmdb score, and IMDb's vote count (the largest, most
-// general-audience sample we have) for imdb/rtCritic/metacritic — TMDB's
+// general-audience sample we have) for imdb/rtCritic/metacritic - TMDB's
 // count can be off by orders of magnitude from a title's real audience
 // size (confirmed: a 174-TMDB-vote movie had 43,579 real IMDb votes).
 const WEIGHTED_SYSTEMS = [

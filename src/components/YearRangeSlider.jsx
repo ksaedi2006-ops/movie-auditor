@@ -2,14 +2,14 @@ import { useRef } from "react";
 
 // Dual-handle range slider replacing the old year dropdown + decade button
 // row. Custom pointer-driven handles (not native <input type="range">
-// thumbs) — native dual-range sliders rely on a CSS trick that shrinks the
+// thumbs) - native dual-range sliders rely on a CSS trick that shrinks the
 // clickable area down to a ~12px thumb, which is too small to grab
 // reliably. These handles use pointer capture, so once you press down on
 // one, every subsequent move is tracked even if the cursor drifts off the
-// (small, but forgiving) visual dot — dragging can't "lose" the handle.
+// (small, but forgiving) visual dot - dragging can't "lose" the handle.
 //
 // Drag either handle to build a custom range. Click anywhere on the bare
-// track to jump both handles to that exact year at once — the fast path
+// track to jump both handles to that exact year at once - the fast path
 // for "I want one specific year." Arrow keys nudge a focused handle ±1 year.
 export function YearRangeSlider({ min, max, start, end, onChange }) {
   const trackRef = useRef(null);

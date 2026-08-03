@@ -20,7 +20,7 @@ export function deriveMovies(movies, state) {
   }
 
   // Rank by the Bayesian-weighted score (computed per release year at build
-  // time), not the raw one — pulls thin-sample ratings toward that year's
+  // time), not the raw one - pulls thin-sample ratings toward that year's
   // mean so a high score from a handful of votes doesn't outrank a broadly-
   // agreed-on classic. The weighted value is sort-only; every displayed
   // number (movie[sortKey]) is always the untouched raw score.

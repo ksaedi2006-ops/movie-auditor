@@ -21,7 +21,7 @@ function App() {
   );
 
   // The whole catalog is already loaded locally, so a filter/decade/genre
-  // change doesn't need a network round trip — just reset how much of the
+  // change doesn't need a network round trip - just reset how much of the
   // freshly-filtered list is rendered. Sort changes don't need a reset:
   // re-sorting an already-revealed set is instant either way.
   useEffect(() => {

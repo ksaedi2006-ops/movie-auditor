@@ -1,6 +1,6 @@
 // Small badge icons for each rating source's column header. These are
 // simplified marks built from each site's real brand color and a
-// recognizable glyph/shape (not traced copies of their logo artwork) —
+// recognizable glyph/shape (not traced copies of their logo artwork) -
 // enough to read at a glance as "TMDB", "IMDb", "Rotten Tomatoes",
 // "Metacritic" without reproducing copyrighted logo files.
 const ICONS = {

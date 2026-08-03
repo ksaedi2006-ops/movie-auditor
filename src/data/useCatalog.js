@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // Loads the pre-built, static catalog (public/movies.json) once. No TMDB or
-// OMDb calls happen in the browser at all — the catalog is merged and
+// OMDb calls happen in the browser at all - the catalog is merged and
 // enriched ahead of time by scripts/build-catalog.mjs on a weekly schedule,
 // so every visitor shares one file instead of each paying for their own
 // live TMDB/OMDb requests.
