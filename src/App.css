@@ -270,14 +270,6 @@
   overflow: hidden;
 }
 
-/* Hidden on desktop, where .col-credits already shows director/cast
-   in-row. On mobile (where that column is dropped to fit without
-   horizontal scroll) this becomes a small chevron so a row still hints
-   there's more to see - genre, director, full cast - one tap away. */
-.col-more {
-  display: none;
-}
-
 .header-row .col-rank,
 .header-row .col-title,
 .header-row .col-genre,
@@ -788,55 +780,17 @@
     font-size: 9px;
   }
 
-  /* Genre and Director/Cast are dropped from the compact mobile row - both
-     are already shown in full in the detail panel on tap - so the four
-     rating columns (the actual point of comparison) can fit alongside
-     title without needing horizontal scroll on most phone widths. */
-  .col-genre,
-  .col-credits {
-    display: none;
-  }
-
-  .col-rank {
-    width: 18px;
-  }
-
   .col-title {
-    width: 106px;
+    width: 170px;
+  }
+
+  .col-genre {
+    width: 70px;
   }
 
   .col-score {
-    width: 52px;
-    padding-left: 5px;
-  }
-
-  .col-more {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 14px;
-    flex-shrink: 0;
-    color: var(--text-secondary);
-    font-size: 14px;
-  }
-
-  .header-cell {
-    gap: 3px;
-    font-size: 9px;
-  }
-
-  .header-cell svg {
-    width: 12px;
-    height: 12px;
-  }
-
-  .score-cell {
-    font-size: 12px;
-  }
-
-  .poster-swatch {
-    width: 26px;
-    height: 38px;
+    width: 88px;
+    padding-left: 10px;
   }
 
   .detail-panel {
