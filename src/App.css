@@ -270,6 +270,14 @@
   overflow: hidden;
 }
 
+/* Hidden on desktop, where .col-credits already shows director/cast
+   in-row. On mobile (where that column is dropped to fit without
+   horizontal scroll) this becomes a small chevron so a row still hints
+   there's more to see - genre, director, full cast - one tap away. */
+.col-more {
+  display: none;
+}
+
 .header-row .col-rank,
 .header-row .col-title,
 .header-row .col-genre,
@@ -794,12 +802,22 @@
   }
 
   .col-title {
-    width: 114px;
+    width: 106px;
   }
 
   .col-score {
-    width: 54px;
+    width: 52px;
     padding-left: 5px;
+  }
+
+  .col-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+    font-size: 14px;
   }
 
   .header-cell {

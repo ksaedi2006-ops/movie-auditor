@@ -51,6 +51,7 @@ export function MovieTable({
           </div>
         ))}
         <div className="col-credits">Director / Cast</div>
+        <div className="col-more" aria-hidden="true" />
       </div>
 
       <div className="row-list" onScroll={handleScroll}>
@@ -107,6 +108,9 @@ export function MovieTable({
                     {movie.cast.join(", ")}
                   </div>
                 )}
+              </div>
+              <div className="col-more" aria-hidden="true">
+                ›
               </div>
             </div>
           ))
