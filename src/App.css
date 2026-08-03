@@ -741,6 +741,19 @@
     gap: 14px;
   }
 
+  /* Each toolbar group (year/genre/search) always takes the full row
+     instead of flex-wrap packing a narrower group (like genre's fixed
+     3-column grid) next to the next one on the same line - which left
+     .search-group's margin-left:auto shoving it out to the far right with
+     a big empty gap, instead of stacking cleanly below. */
+  .toolbar-group {
+    flex-basis: 100%;
+  }
+
+  .search-group {
+    margin-left: 0;
+  }
+
   /* 15 genres in a flex-wrap row break unevenly by text width (a lone chip
      stranded on its own last row) - a fixed 3-column grid (15 = 3 x 5 exactly)
      keeps every row full and every chip the same width instead. */
