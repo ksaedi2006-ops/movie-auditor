@@ -737,17 +737,27 @@
     padding-right: 12px;
   }
 
+  /* The whole filter block (year/genre/search) was eating close to half
+     the mobile screen before the table even started - tighter outer
+     padding and inter-group spacing gets it down to roughly a third. */
   .toolbar {
-    gap: 14px;
+    gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
 
   /* Each toolbar group (year/genre/search) always takes the full row
      instead of flex-wrap packing a narrower group (like genre's fixed
-     3-column grid) next to the next one on the same line - which left
+     column grid) next to the next one on the same line - which left
      .search-group's margin-left:auto shoving it out to the far right with
      a big empty gap, instead of stacking cleanly below. */
   .toolbar-group {
     flex-basis: 100%;
+    gap: 4px;
+  }
+
+  .toolbar-group-label {
+    font-size: 10px;
   }
 
   .search-group {
@@ -755,18 +765,19 @@
   }
 
   /* 15 genres in a flex-wrap row break unevenly by text width (a lone chip
-     stranded on its own last row) - a fixed 3-column grid (15 = 3 x 5 exactly)
-     keeps every row full and every chip the same width instead. */
+     stranded on its own last row) - a fixed grid keeps every row full and
+     every chip the same width instead. 5 columns (15 = 5 x 3) trades a bit
+     of per-chip width for two fewer rows, keeping the whole block short. */
   .genre-chips {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
   }
 
   .genre-chip {
     text-align: center;
-    padding: 3px 4px;
-    font-size: 10px;
+    padding: 3px 2px;
+    font-size: 9px;
   }
 
   .col-title {
