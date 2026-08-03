@@ -741,6 +741,20 @@
     gap: 14px;
   }
 
+  /* 15 genres in a flex-wrap row break unevenly by text width (a lone chip
+     stranded on its own last row) - a fixed 3-column grid (15 = 3 x 5 exactly)
+     keeps every row full and every chip the same width instead. */
+  .genre-chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .genre-chip {
+    text-align: center;
+    padding: 6px 4px;
+  }
+
   .col-title {
     width: 170px;
   }
