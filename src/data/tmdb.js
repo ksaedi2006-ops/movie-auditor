@@ -1,29 +1,20 @@
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
-const BASE_URL = "https://api.themoviedb.org/3";
-
-async function tmdbFetch(path, params = {}) {
-  const url = new URL(`${BASE_URL}${path}`);
-  url.searchParams.set("api_key", API_KEY);
-  for (const [key, value] of Object.entries(params)) {
-    url.searchParams.set(key, value);
-  }
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`TMDB request failed: ${res.status} ${path}`);
-  }
-  return res.json();
-}
-
+// TMDB image URLs are keyless and publicly servable, so this stays a plain
+// client-side URL builder - no API key needed for posters.
 export function tmdbPosterPath(posterPath, size = "w92") {
   return posterPath ? `https://image.tmdb.org/t/p/${size}${posterPath}` : null;
 }
 
 // Pulls everything the detail slide-over needs in one request: synopsis,
-// cast, a trailer, and streaming providers (JustWatch data via TMDB).
+// cast, a trailer, and streaming providers (JustWatch data via TMDB). Routed
+// through api/movie-details.js (a Vercel serverless function) instead of
+// calling TMDB directly, so the API key stays server-side - see that file
+// for why.
 export async function fetchMovieDetails(tmdbId) {
-  const data = await tmdbFetch(`/movie/${tmdbId}`, {
-    append_to_response: "credits,videos,watch/providers",
-  });
+  const res = await fetch(`/api/movie-details?id=${tmdbId}`);
+  if (!res.ok) {
+    throw new Error(`Movie details request failed: ${res.status}`);
+  }
+  const data = await res.json();
 
   const cast = (data.credits?.cast ?? [])
     .slice(0, 8)
