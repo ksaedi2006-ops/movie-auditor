@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-pages.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "build:catalog": "node --env-file=.env scripts/build-catalog.mjs"

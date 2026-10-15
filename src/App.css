@@ -453,6 +453,17 @@
   height: 12px;
 }
 
+.credits-link {
+  margin-left: auto;
+  color: var(--accent);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.credits-link:hover {
+  text-decoration: underline;
+}
+
 /* Movie detail slide-over */
 .detail-backdrop {
   position: fixed;

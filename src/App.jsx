@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_STATE } from "./data/constants";
+import { stateFromUrl, urlFromState } from "./data/urlState";
 import { useCatalog } from "./data/useCatalog";
 import { deriveMovies } from "./data/deriveMovies";
 import { Toolbar } from "./components/Toolbar";
@@ -10,10 +11,17 @@ import "./App.css";
 const REVEAL_STEP = 100;
 
 function App() {
-  const [state, setState] = useState({ ...DEFAULT_STATE });
+  const [state, setState] = useState(() => stateFromUrl(window.location.search));
   const [selectedMovie, setSelectedMovie] = useState(null);
   const [revealCount, setRevealCount] = useState(REVEAL_STEP);
   const { movies, loading, error } = useCatalog();
+
+  // Keep the address bar in sync with the filters so any view is a shareable
+  // link. replaceState (not pushState) so typing in search doesn't fill the
+  // back button with one history entry per keystroke.
+  useEffect(() => {
+    window.history.replaceState(null, "", urlFromState(state));
+  }, [state]);
 
   const visibleMovies = useMemo(
     () => deriveMovies(movies, state),
@@ -68,6 +76,9 @@ function App() {
           This product uses the TMDB API but is not endorsed or certified by
           TMDB. Additional data from OMDb.
         </span>
+        <a className="credits-link" href="/best">
+          Browse rankings
+        </a>
       </div>
 
       <MovieDetailPanel
