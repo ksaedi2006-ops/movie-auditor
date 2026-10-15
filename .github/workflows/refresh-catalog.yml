@@ -5,9 +5,16 @@ on:
     - cron: "0 6 * * 1" # every Monday 06:00 UTC
   workflow_dispatch: {} # allows manual "Run workflow" from the Actions tab
 
+# New repos default the workflow token to read-only, which makes the final
+# `git push` fail with a 403. This job commits the refreshed catalog, so it
+# needs to write.
+permissions:
+  contents: write
+
 jobs:
   rebuild:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -21,6 +28,17 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+
+      # An API outage mid-run could leave a half-empty catalog. Fail here,
+      # before anything is committed, rather than ship it.
+      - name: Sanity check catalog
+        run: |
+          node -e "
+          const d = JSON.parse(require('fs').readFileSync('public/movies.json', 'utf8'));
+          const n = Array.isArray(d.movies) ? d.movies.length : 0;
+          if (n < 7000) { console.error('Catalog too small: ' + n); process.exit(1); }
+          console.log('Catalog ok: ' + n + ' movies');
+          "
 
       - name: Commit updated catalog
         run: |
