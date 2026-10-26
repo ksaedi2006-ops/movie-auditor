@@ -19,8 +19,24 @@ function App() {
   // Keep the address bar in sync with the filters so any view is a shareable
   // link. replaceState (not pushState) so typing in search doesn't fill the
   // back button with one history entry per keystroke.
+  //
+  // Best-effort and debounced: dragging the year slider fires dozens of state
+  // changes a second, and Safari throws a SecurityError past ~100
+  // replaceState calls per 30 seconds. An uncaught throw in an effect
+  // unmounts the whole app, so skip no-op writes, wait for the drag to
+  // settle, and never let URL syncing take the page down.
   useEffect(() => {
-    window.history.replaceState(null, "", urlFromState(state));
+    const next = urlFromState(state);
+    const id = setTimeout(() => {
+      const current = window.location.search || window.location.pathname;
+      if (next === current) return;
+      try {
+        window.history.replaceState(null, "", next);
+      } catch {
+        // Sharing the URL is a nicety; the app works without it.
+      }
+    }, 250);
+    return () => clearTimeout(id);
   }, [state]);
 
   const visibleMovies = useMemo(

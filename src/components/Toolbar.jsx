@@ -4,7 +4,14 @@ import { YearRangeSlider } from "./YearRangeSlider";
 
 export function Toolbar({ state, setState }) {
   function handleYearRangeChange(yearStart, yearEnd) {
-    setState((s) => ({ ...s, yearStart, yearEnd }));
+    // Pinned against the end of the slider the year stops changing but pointer
+    // events keep arriving; returning the same state skips a pointless
+    // re-filter of the whole catalog on every one of them.
+    setState((s) =>
+      s.yearStart === yearStart && s.yearEnd === yearEnd
+        ? s
+        : { ...s, yearStart, yearEnd },
+    );
   }
 
   function handleGenreClick(genre) {
