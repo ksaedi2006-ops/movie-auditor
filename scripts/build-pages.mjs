@@ -16,8 +16,8 @@ const SITE = "https://movieauditor.org";
 
 const MIN_YEAR_FILMS = 20;
 const MIN_DECADE_FILMS = 50;
-const MIN_DIRECTOR_FILMS = 6;
-const MIN_ACTOR_FILMS = 12;
+const MIN_DIRECTOR_FILMS = 4;
+const MIN_ACTOR_FILMS = 8;
 const CAP = { year: 50, decade: 100, genre: 100, director: 60, actor: 60 };
 
 const catalog = JSON.parse(
@@ -242,7 +242,7 @@ function introText({ lead, total, list }) {
   const top = list[0];
   let t = `${lead} `;
   if (top)
-    t += `Top of the list is <strong>${esc(top.title)}</strong> ('${top.year}), at ${fmt.imdb(top.imdb)} on IMDb. `;
+    t += `Top of the list is <strong>${esc(top.title)}</strong> (${top.year}), at ${fmt.imdb(top.imdb)} on IMDb. `;
   if (avg != null) t += `The average IMDb score across this list is ${avg.toFixed(1)}. `;
   if (split)
     t += `Biggest split between audiences and critics: <strong>${esc(split.title)}</strong>, ${fmt.imdb(split.imdb)} on IMDb against ${fmt.meta(split.metacritic)} on Metacritic.`;
