@@ -68,7 +68,7 @@ function App() {
   }
 
   return (
-    <div className="card">
+    <main className="card">
       <Toolbar state={state} setState={setState} />
 
       {error ? (
@@ -102,7 +102,7 @@ function App() {
         sort={state.sort}
         onClose={() => setSelectedMovie(null)}
       />
-    </div>
+    </main>
   );
 }
 

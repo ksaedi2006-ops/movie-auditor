@@ -176,6 +176,7 @@
 }
 
 .genre-chip {
+  min-height: 24px;
   background: none;
   border: 1px solid var(--hairline);
   border-radius: 4px;

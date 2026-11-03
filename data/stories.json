@@ -1,0 +1,38 @@
+[
+ {
+  "date": "2026-11-02",
+  "slug": "2026-11-02",
+  "title": "Where critics and audiences disagree most, November 2, 2026",
+  "summary": "A snapshot of the widest gaps between IMDb audience scores and Metacritic critic scores among films with 10,000+ IMDb votes.",
+  "sections": [
+   {
+    "heading": "Critics rated higher than audiences",
+    "text": "Widest gap: Snow White (2025), 2.2 on IMDb against 50 on Metacritic.",
+    "ids": [
+     447273,
+     2748,
+     376867,
+     203,
+     10895,
+     931,
+     11360,
+     838
+    ]
+   },
+   {
+    "heading": "Audiences rated higher than critics",
+    "text": "Widest gap: Half Baked (1998), 6.6 on IMDb against 16 on Metacritic.",
+    "ids": [
+     9490,
+     14373,
+     10950,
+     11017,
+     7520,
+     7347,
+     18415,
+     1954
+    ]
+   }
+  ]
+ }
+]

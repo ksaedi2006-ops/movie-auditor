@@ -6,6 +6,7 @@
 // engines see almost nothing; these pages give every common "best X movies"
 // search something real to land on, and each links into the app.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -104,8 +105,8 @@ const BRAND = " | Movie Auditor";
 const brandTitle = (t) => (t.length + BRAND.length <= 64 ? t + BRAND : t);
 
 // ---------- page template ----------
-function renderPage({ path, title, description, h1, intro, list, related, crumbs, openIn, showGap = false, note = CAVEAT }) {
-  const url = SITE + path;
+// A ranked table of films, shared by list pages and story pages.
+function tableHtml(list, showGap = false) {
   const rows = list
     .map((m, i) => {
       return `<tr>
@@ -120,6 +121,15 @@ function renderPage({ path, title, description, h1, intro, list, related, crumbs
 </tr>`;
     })
     .join("\n");
+  return `<div class="scroll"><table>
+<thead><tr><th>#</th><th>Movie</th><th>Genre</th><th>IMDb</th><th>Tomato</th><th>Meta</th><th>TMDB</th><th>Director</th>${showGap ? "<th>Gap</th>" : ""}</tr></thead>
+<tbody>
+${rows}
+</tbody></table></div>`;
+}
+
+function renderPage({ path, title, description, h1, intro, list, related, crumbs, openIn, showGap = false, note = CAVEAT }) {
+  const url = SITE + path;
 
   const ld = [
     {
@@ -195,11 +205,7 @@ function renderPage({ path, title, description, h1, intro, list, related, crumbs
 <h1>${esc(h1)}</h1>
 <p class="intro">${intro}</p>
 <p><a class="cta" href="${openIn}">Filter, sort and search this list live</a></p>
-<div class="scroll"><table>
-<thead><tr><th>#</th><th>Movie</th><th>Genre</th><th>IMDb</th><th>Tomato</th><th>Meta</th><th>TMDB</th><th>Director</th>${showGap ? "<th>Gap</th>" : ""}</tr></thead>
-<tbody>
-${rows}
-</tbody></table></div>
+${tableHtml(list, showGap)}
 <p class="note">${esc(note)}</p>
 ${relatedHtml}
 </main>
@@ -914,6 +920,7 @@ await emitIndex({
     { heading: "By year", links: yearList.slice().reverse().map(yearLink) },
     { heading: "People", links: [{ path: "/directors", name: "All directors" }, { path: "/actors", name: "All actors" }] },
     { heading: "Critics vs audiences", links: [{ path: "/split", name: "Where critics and audiences disagree" }] },
+    ...(existsSync(join(ROOT, "data", "stories.json")) ? [{ heading: "Stories", links: [{ path: "/stories", name: "Weekly catalog updates" }] }] : []),
   ],
 });
 {
@@ -953,6 +960,129 @@ await emitIndex({
   groups: [{ heading: "A to Z", links: actorIndex.slice().sort(byName) }],
 });
 
+// ---------- stories ----------
+// Weekly "what changed" pages written by scripts/update-stories.mjs.
+const stories = JSON.parse(await readFile(join(ROOT, "data", "stories.json"), "utf8").catch(() => "[]"));
+const movieById = new Map(movies.map((m) => [m.id, m]));
+const xmlEsc = (s) => esc(s).replace(/'/g, "&apos;");
+
+function renderStory(story, path) {
+  const url = SITE + path;
+  const crumbs = [HOME, RANKINGS, { name: "Stories", path: "/stories" }, { name: story.title, path }];
+  const crumbHtml = crumbs
+    .map((c, i) => (i === crumbs.length - 1 ? `<span>${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`))
+    .join(" &rsaquo; ");
+  const ld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: SITE + c.path })),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: story.title,
+      description: story.summary,
+      datePublished: story.date,
+      dateModified: story.date,
+      mainEntityOfPage: url,
+      publisher: { "@type": "Organization", name: "Movie Auditor", url: SITE },
+    },
+  ];
+  const sections = story.sections
+    .map((sec) => {
+      const list = (sec.ids || []).map((id) => movieById.get(id)).filter(Boolean);
+      return `<section>
+<h2>${esc(sec.heading)}</h2>
+<p class="intro">${esc(sec.text)}</p>
+${sec.bullets?.length ? `<ul class="intro">${sec.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
+${list.length ? tableHtml(list) : ""}
+</section>`;
+    })
+    .join("\n");
+  const title = brandTitle(story.title);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(story.summary)}" />
+<link rel="canonical" href="${url}" />
+<link rel="alternate" type="application/atom+xml" title="Movie Auditor stories" href="${SITE}/stories/feed.xml" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="Movie Auditor" />
+<meta property="og:title" content="${esc(title)}" />
+<meta property="og:description" content="${esc(story.summary)}" />
+<meta property="og:url" content="${url}" />
+<meta property="og:image" content="${SITE}/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<style>${CSS}</style>
+<script type="application/ld+json">${jsonLd(ld[0])}</script>
+<script type="application/ld+json">${jsonLd(ld[1])}</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">Movie <span>Auditor</span></a><nav><a href="/best">Rankings</a><a href="/">Open interactive table</a></nav></header>
+<main>
+<p class="crumbs">${crumbHtml}</p>
+<h1>${esc(story.title)}</h1>
+<p class="intro">${esc(story.summary)}</p>
+${sections}
+<p class="note">${esc(CAVEAT)}</p>
+<section><h2>More</h2><p class="links"><a href="/stories">All stories</a> <a href="/split">Where critics and audiences disagree</a> <a href="/best">All rankings</a></p></section>
+</main>
+<footer>This product uses the TMDB API but is not endorsed or certified by TMDB. Additional data from OMDb. <a href="/">Movie Auditor</a></footer>
+</body>
+</html>
+`;
+}
+
+if (stories.length) {
+  for (const story of stories) {
+    const path = `/stories/${story.slug}`;
+    const file = join(DIST, "stories", story.slug, "index.html");
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, renderStory(story, path));
+    urls.add(path);
+    written.push(path);
+  }
+  await emitIndex({
+    path: "/stories",
+    title: "Movie Auditor Stories: Weekly Catalog Updates and Rating Gaps",
+    h1: "Stories",
+    intro: "What changed in the catalog each week: new films, big IMDb score moves, and where critics and audiences disagree.",
+    crumbs: [HOME, RANKINGS, { name: "Stories", path: "/stories" }],
+    groups: [
+      { heading: "Latest first", links: stories.map((s) => ({ path: `/stories/${s.slug}`, name: s.title })) },
+      { heading: "Subscribe", links: [{ path: "/stories/feed.xml", name: "Atom feed" }] },
+    ],
+  });
+  const feed = `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Movie Auditor stories</title>
+  <subtitle>Weekly catalog updates and critic-audience rating gaps</subtitle>
+  <link href="${SITE}/stories/feed.xml" rel="self" />
+  <link href="${SITE}/stories" />
+  <id>${SITE}/stories</id>
+  <updated>${stories[0].date}T00:00:00Z</updated>
+${stories
+  .map(
+    (s) => `  <entry>
+    <title>${xmlEsc(s.title)}</title>
+    <link href="${SITE}/stories/${s.slug}" />
+    <id>${SITE}/stories/${s.slug}</id>
+    <updated>${s.date}T00:00:00Z</updated>
+    <summary>${xmlEsc(s.summary)}</summary>
+  </entry>`,
+  )
+  .join("\n")}
+</feed>
+`;
+  await writeFile(join(DIST, "stories", "feed.xml"), feed);
+}
+
 // sitemap
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -965,5 +1095,5 @@ ${[...urls]
 await writeFile(join(DIST, "sitemap.xml"), sitemap);
 
 console.log(
-  `Wrote ${written.length} static pages (${yearList.length} years, ${decadeList.length} decades, ${GENRES.length} genres, ${directorIndex.length} directors, ${actorIndex.length} actors, ${combos.length} decade+genre, ${moviePaths.size} films, ${splitCounts.size + 1} critics-vs-audiences) and a ${urls.size}-URL sitemap.`,
+  `Wrote ${written.length} static pages (${yearList.length} years, ${decadeList.length} decades, ${GENRES.length} genres, ${directorIndex.length} directors, ${actorIndex.length} actors, ${combos.length} decade+genre, ${moviePaths.size} films, ${splitCounts.size + 1} critics-vs-audiences, ${stories.length} stories) and a ${urls.size}-URL sitemap.`,
 );

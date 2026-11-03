@@ -44,7 +44,7 @@ npm run dev              # table, filters, search
 npx vercel dev           # use this instead if you want the detail panel (needs /api)
 ```
 
-The build also writes about 3,700 static pages into `dist/`. Vercel's free plan caps file uploads at 5,000 a day, so deploy as one archive: `npx vercel deploy --prod --archive=tgz`.
+The build also writes about 3,700 static pages into `dist/`. Vercel's free plan caps file uploads at 5,000 a day, so deploy as one archive: `npx vercel deploy --prod --archive=tgz`. After a deploy, `npm run indexnow` tells Bing and other IndexNow engines about every URL in the sitemap. Each weekly refresh also writes a short story to `data/stories.json` (`scripts/update-stories.mjs`), which the build turns into `/stories` pages and an Atom feed.
 
 ## Project layout
 
