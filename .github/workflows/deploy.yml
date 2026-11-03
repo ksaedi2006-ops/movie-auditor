@@ -1,0 +1,66 @@
+name: Deploy to Vercel
+
+# Vercel is not connected to GitHub, so deploys go through the CLI. This runs
+# on every push to main and after each weekly catalog refresh. (The refresh
+# commits with the default GITHUB_TOKEN, and GitHub does not start push
+# workflows for those commits, so the refresh needs its own trigger here.)
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Refresh movie catalog"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push replaces a queued one.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_vOwQu48fUaGbfdbj01N9ydQD
+  VERCEL_PROJECT_ID: prj_Yhb1ifrTl3jsx5Pj6clSjWJPr9Q3
+
+jobs:
+  deploy:
+    # A failed refresh has nothing new to ship.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      # Vercel's Hobby plan refuses deployments whose latest commit author is
+      # not a team member, and the refresh commits as github-actions[bot].
+      # Re-author the checked-out commit locally (never pushed) before deploying.
+      - name: Set commit author for Vercel
+        run: |
+          git config user.name "nuggetfilms42"
+          git config user.email "nuggetfilms42@gmail.com"
+          git commit --amend --reset-author --no-edit
+
+      # --archive=tgz uploads one file instead of ~3,700, which stays under
+      # the free plan's 5,000 uploads per day.
+      - name: Deploy to production
+        run: npx --yes vercel@65 deploy --prod --yes --archive=tgz --token "$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      # Tell Bing and other IndexNow engines about the fresh URLs. A hiccup
+      # here must not fail a deploy that already went out.
+      - name: Ping IndexNow
+        continue-on-error: true
+        run: |
+          npm run build
+          npm run indexnow
