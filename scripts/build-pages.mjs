@@ -82,7 +82,7 @@ const CAVEAT =
   "Our catalog covers roughly the 8,800 most-rated films on TMDB, so lesser-known titles may be missing. Order uses a confidence-weighted IMDb score so a perfect score from a handful of votes does not beat a well-established classic; the scores shown are the raw ones.";
 
 // ---------- page template ----------
-function renderPage({ path, title, description, h1, intro, list, related, crumbs, openIn }) {
+function renderPage({ path, title, description, h1, intro, list, related, crumbs, openIn, showGap = false, note = CAVEAT }) {
   const url = SITE + path;
   const rows = list
     .map((m, i) => {
@@ -95,7 +95,7 @@ function renderPage({ path, title, description, h1, intro, list, related, crumbs
 <td class="s">${fmt.rt(m.rtCritic)}</td>
 <td class="s">${fmt.meta(m.metacritic)}</td>
 <td class="s">${fmt.tmdb(m.tmdb)}</td>
-<td class="d">${esc(m.director ?? "-")}</td>
+<td class="d">${esc(m.director ?? "-")}</td>${showGap ? `\n<td class="s">${m.gap > 0 ? "+" : ""}${m.gap}</td>` : ""}
 </tr>`;
     })
     .join("\n");
@@ -129,6 +129,7 @@ function renderPage({ path, title, description, h1, intro, list, related, crumbs
   ];
 
   const relatedHtml = related
+    .filter((grp) => grp.links.length > 0)
     .map(
       (grp) =>
         `<section><h2>${esc(grp.heading)}</h2><p class="links">${grp.links
@@ -177,11 +178,11 @@ function renderPage({ path, title, description, h1, intro, list, related, crumbs
 <p class="intro">${intro}</p>
 <p><a class="cta" href="${openIn}">Filter, sort and search this list live</a></p>
 <div class="scroll"><table>
-<thead><tr><th>#</th><th>Movie</th><th>Genre</th><th>IMDb</th><th>Tomato</th><th>Meta</th><th>TMDB</th><th>Director</th></tr></thead>
+<thead><tr><th>#</th><th>Movie</th><th>Genre</th><th>IMDb</th><th>Tomato</th><th>Meta</th><th>TMDB</th><th>Director</th>${showGap ? "<th>Gap</th>" : ""}</tr></thead>
 <tbody>
 ${rows}
 </tbody></table></div>
-<p class="note">${esc(CAVEAT)}</p>
+<p class="note">${esc(note)}</p>
 ${relatedHtml}
 </main>
 <footer>This product uses the TMDB API but is not endorsed or certified by TMDB. Additional data from OMDb. <a href="/">Movie Auditor</a></footer>
@@ -275,6 +276,174 @@ const decadeLink = (d) => ({ path: `/best/${d}s`, name: `${d}s` });
 const HOME = { name: "Movie Auditor", path: "/" };
 const RANKINGS = { name: "Rankings", path: "/best" };
 
+// ---------- cross-linking data ----------
+// People pages are registered up front so year, decade and genre pages can
+// link down to them, and they can link sideways to each other. Slugs are
+// claimed in the same order as before, so existing URLs do not change.
+const directorPages = new Map();
+for (const [name, films] of groupPeople((m) => (m.director ? [m.director] : []), MIN_DIRECTOR_FILMS)) {
+  const slug = claimSlug("director", name);
+  if (slug) directorPages.set(name, { name, path: `/director/${slug}`, films });
+}
+const actorPages = new Map();
+for (const [name, films] of groupPeople((m) => m.cast, MIN_ACTOR_FILMS)) {
+  const slug = claimSlug("actor", name);
+  if (slug) actorPages.set(name, { name, path: `/actor/${slug}`, films });
+}
+
+const personLink = (p) => ({ path: p.path, name: p.name });
+
+function topN(counter, n) {
+  return [...counter.entries()]
+    .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))
+    .slice(0, n);
+}
+
+function profileOf(films) {
+  const dec = new Map();
+  const gen = new Map();
+  for (const m of films) {
+    const d = Math.floor(m.year / 10) * 10;
+    dec.set(d, (dec.get(d) || 0) + 1);
+    for (const g of m.genres) gen.set(g, (gen.get(g) || 0) + 1);
+  }
+  return { decades: topN(dec, 3).map(([d]) => d), genres: topN(gen, 3).map(([g]) => g) };
+}
+for (const p of [...directorPages.values(), ...actorPages.values()]) p.profile = profileOf(p.films);
+
+// Decade + genre combinations ("Best horror movies of the 1980s").
+const MIN_COMBO_FILMS = 25;
+const CAP_COMBO = 50;
+const combos = [];
+const comboByKey = new Map();
+for (const d of decadeList)
+  for (const g of GENRES) {
+    const films = decades.get(d).filter((m) => m.genres.includes(g));
+    if (films.length < MIN_COMBO_FILMS) continue;
+    const combo = { d, g, films, path: `/best/${slugify(g)}-${d}s` };
+    combos.push(combo);
+    comboByKey.set(`${g}|${d}`, combo);
+  }
+const comboLink = (c) => ({ path: c.path, name: `${c.g} of the ${c.d}s` });
+
+// Where critics and audiences disagree: IMDb (x10) against Metacritic.
+const MIN_SPLIT_VOTES = 10000;
+const MIN_SPLIT_GAP = 15;
+const MIN_SPLIT_GENRE_FILMS = 10;
+const CAP_SPLIT = 60;
+const splitPool = movies
+  .filter((m) => m.imdb != null && m.metacritic != null && m.imdbVotes >= MIN_SPLIT_VOTES)
+  .map((m) => ({ ...m, gap: Math.round(m.imdb * 10 - m.metacritic) }));
+const splitKinds = {
+  critics: {
+    slug: "critics-higher",
+    pick: (m) => m.gap <= -MIN_SPLIT_GAP,
+    sort: (a, b) => a.gap - b.gap,
+    phrase: "Critics Rated Higher Than Audiences",
+    short: "critics rate higher than audiences",
+    lead: "is higher with critics than with audiences",
+  },
+  audiences: {
+    slug: "audiences-higher",
+    pick: (m) => m.gap >= MIN_SPLIT_GAP,
+    sort: (a, b) => b.gap - a.gap,
+    phrase: "Audiences Rated Higher Than Critics",
+    short: "audiences rate higher than critics",
+    lead: "is higher with audiences than with critics",
+  },
+};
+const splitLinks = Object.values(splitKinds).map((k) => ({
+  path: `/split/${k.slug}`,
+  name: `Movies ${k.phrase}`,
+}));
+const SPLIT_NOTE = `Gap is IMDb score times 10 minus Metacritic score, in points. Only films with at least ${MIN_SPLIT_VOTES.toLocaleString("en-US")} IMDb votes and both scores are included, and only gaps of ${MIN_SPLIT_GAP} points or more. This list is ordered by the size of the gap, not by quality. Scores shown are the raw ones.`;
+
+// Directors and actors from a ranked list who have their own page.
+function peopleOn(list, limit = 12) {
+  const out = [];
+  const seen = new Set();
+  for (const m of list) {
+    const d = m.director && directorPages.get(m.director);
+    if (d && !seen.has(d.path)) {
+      seen.add(d.path);
+      out.push(personLink(d));
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
+}
+function actorsOn(list, limit = 12) {
+  const out = [];
+  const seen = new Set();
+  for (const m of list) {
+    for (const c of m.cast.slice(0, 2)) {
+      const a = actorPages.get(c);
+      if (a && !seen.has(a.path)) {
+        seen.add(a.path);
+        out.push(personLink(a));
+      }
+    }
+    if (out.length >= limit) break;
+  }
+  return out.slice(0, limit);
+}
+const peopleGroups = (list) => [
+  { heading: "Directors on this list", links: peopleOn(list) },
+  { heading: "Actors on this list", links: actorsOn(list) },
+];
+
+function similarTo(p, pool, limit = 8) {
+  const [g] = p.profile.genres;
+  const [d] = p.profile.decades;
+  return [...pool.values()]
+    .filter((o) => o !== p && o.profile.genres[0] === g && Math.abs(o.profile.decades[0] - d) <= 10)
+    .sort(
+      (a, b) =>
+        Math.abs(a.films.length - p.films.length) - Math.abs(b.films.length - p.films.length) ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, limit)
+    .map(personLink);
+}
+
+function countLinks(counts, pages, min, limit = 8) {
+  return topN(counts, counts.size)
+    .filter(([name, n]) => n >= min && pages.has(name))
+    .slice(0, limit)
+    .map(([name]) => personLink(pages.get(name)));
+}
+
+function personRelated(p, kind) {
+  const [g0] = p.profile.genres;
+  const [d0] = p.profile.decades;
+  const combo = comboByKey.get(`${g0}|${d0}`);
+  const where = [
+    ...p.profile.decades.filter((d) => decadeList.includes(d)).map(decadeLink),
+    ...p.profile.genres.map(genreLink),
+    ...(combo ? [comboLink(combo)] : []),
+  ];
+  const groups = [{ heading: "Where they fit", links: where }];
+  if (kind === "director") {
+    const cast = new Map();
+    for (const m of p.films) for (const c of m.cast.slice(0, 4)) cast.set(c, (cast.get(c) || 0) + 1);
+    groups.push({ heading: "Actors in their films", links: countLinks(cast, actorPages, 2) });
+    groups.push({ heading: "Similar directors", links: similarTo(p, directorPages) });
+    groups.push({ heading: "Browse", links: [{ path: "/directors", name: "All directors" }, { path: "/best", name: "All rankings" }] });
+  } else {
+    const dirs = new Map();
+    const costars = new Map();
+    for (const m of p.films) {
+      if (m.director) dirs.set(m.director, (dirs.get(m.director) || 0) + 1);
+      for (const c of m.cast.slice(0, 6)) if (c !== p.name) costars.set(c, (costars.get(c) || 0) + 1);
+    }
+    groups.push({ heading: "Directors they have worked with", links: countLinks(dirs, directorPages, 1) });
+    groups.push({ heading: "Frequent co-stars", links: countLinks(costars, actorPages, 3) });
+    groups.push({ heading: "Similar actors", links: similarTo(p, actorPages) });
+    groups.push({ heading: "Browse", links: [{ path: "/actors", name: "All actors" }, { path: "/best", name: "All rankings" }] });
+  }
+  return groups;
+}
+
 // years
 for (const y of yearList) {
   const all = byYear.get(y).slice().sort(byRank);
@@ -299,6 +468,8 @@ for (const y of yearList) {
         ? [{ heading: "This decade", links: [decadeLink(dec)] }]
         : []),
       { heading: "By genre", links: GENRES.map(genreLink) },
+      ...peopleGroups(list),
+      { heading: "Critics vs audiences", links: splitLinks },
     ],
     openIn: appLink({ y: String(y) }),
   });
@@ -326,6 +497,9 @@ for (const d of decadeList) {
       },
       { heading: "Other decades", links: decadeList.filter((x) => x !== d).map(decadeLink) },
       { heading: "By genre", links: GENRES.map(genreLink) },
+      { heading: `Genres in the ${d}s`, links: combos.filter((c) => c.d === d).map(comboLink) },
+      ...peopleGroups(list),
+      { heading: "Critics vs audiences", links: splitLinks },
     ],
     openIn: appLink({ y: `${d}-${d + 9}` }),
   });
@@ -349,9 +523,102 @@ for (const g of GENRES) {
     related: [
       { heading: "Other genres", links: GENRES.filter((x) => x !== g).map(genreLink) },
       { heading: "By decade", links: decadeList.map(decadeLink) },
+      { heading: `${g} by decade`, links: combos.filter((c) => c.g === g).map(comboLink) },
+      ...peopleGroups(list),
+      { heading: "Critics vs audiences", links: splitLinks },
     ],
     openIn: appLink({ g }),
   });
+}
+
+// decade + genre combinations
+for (const c of combos) {
+  const all = c.films.slice().sort(byRank);
+  const list = all.slice(0, CAP_COMBO);
+  const g = c.g;
+  await emit({
+    path: c.path,
+    title: `Best ${g} Movies of the ${c.d}s, Ranked | Movie Auditor`,
+    description: describe(`The ${list.length} best ${g.toLowerCase()} movies of the ${c.d}s, ranked.`, list),
+    h1: `Best ${g} Movies of the ${c.d}s, Ranked by IMDb, Rotten Tomatoes, Metacritic and TMDB`,
+    intro: introText({
+      lead: `${all.length} ${g.toLowerCase()} films from the ${c.d}s are in our catalog; the ${list.length} best are ranked below.`,
+      list,
+    }),
+    list,
+    crumbs: [
+      HOME,
+      RANKINGS,
+      { name: `${c.d}s`, path: `/best/${c.d}s` },
+      { name: g, path: c.path },
+    ],
+    related: [
+      { heading: `All ${g.toLowerCase()} movies`, links: [genreLink(g)] },
+      { heading: `All movies of the ${c.d}s`, links: [decadeLink(c.d)] },
+      { heading: `${g} in other decades`, links: combos.filter((x) => x.g === g && x.d !== c.d).map(comboLink) },
+      { heading: `Other genres in the ${c.d}s`, links: combos.filter((x) => x.d === c.d && x.g !== g).map(comboLink) },
+      ...peopleGroups(list),
+    ],
+    openIn: appLink({ y: `${c.d}-${c.d + 9}`, g }),
+  });
+}
+
+// critics vs audiences
+function splitList(kind, genre) {
+  return splitPool
+    .filter((m) => kind.pick(m) && (!genre || m.genres.includes(genre)))
+    .sort(kind.sort);
+}
+const splitPath = (kind, genre) =>
+  genre ? `/split/${kind.slug}-${slugify(genre)}` : `/split/${kind.slug}`;
+const splitCounts = new Map();
+for (const kind of Object.values(splitKinds))
+  for (const genre of [null, ...GENRES]) {
+    const n = splitList(kind, genre).length;
+    if (genre ? n >= MIN_SPLIT_GENRE_FILMS : n > 0) splitCounts.set(splitPath(kind, genre), n);
+  }
+for (const kind of Object.values(splitKinds)) {
+  const variants = [{ genre: null }, ...GENRES.map((genre) => ({ genre }))];
+  for (const { genre } of variants) {
+    const path = splitPath(kind, genre);
+    if (!splitCounts.has(path)) continue;
+    const all = splitList(kind, genre);
+    const list = all.slice(0, CAP_SPLIT);
+    const top = list[0];
+    const label = genre ? `${genre} Movies` : "Movies";
+    const other = kind === splitKinds.critics ? splitKinds.audiences : splitKinds.critics;
+    const otherPath = splitPath(other, genre);
+    await emit({
+      path,
+      title: `${label} ${kind.phrase} | Movie Auditor`,
+      description: describe(
+        `${all.length} ${genre ? genre.toLowerCase() + " " : ""}movies where ${kind.short}, ranked by the gap.`,
+        list,
+      ).replace(/ #1: .*$/, ` Widest gap: ${top.title}.`),
+      h1: `${label} ${kind.phrase}`,
+      intro:
+        `${all.length} ${genre ? genre.toLowerCase() + " " : ""}films in our catalog have at least ${MIN_SPLIT_VOTES.toLocaleString("en-US")} IMDb votes and a score that ${kind.lead} by ${MIN_SPLIT_GAP} points or more. ` +
+        `The widest gap: <strong>${esc(top.title)}</strong> (${top.year}), ${fmt.imdb(top.imdb)} on IMDb against ${fmt.meta(top.metacritic)} on Metacritic.`,
+      list,
+      showGap: true,
+      note: SPLIT_NOTE,
+      crumbs: [
+        HOME,
+        RANKINGS,
+        { name: "Critics vs audiences", path: "/split" },
+        { name: `${label} ${kind.phrase}`, path },
+      ],
+      related: [
+        {
+          heading: "The other side",
+          links: splitCounts.has(otherPath) ? [{ path: otherPath, name: `${label} ${other.phrase}` }] : [],
+        },
+        ...(genre ? [{ heading: "Best of this genre", links: [genreLink(genre)] }] : []),
+        ...peopleGroups(list),
+      ],
+      openIn: appLink(genre ? { g: genre } : {}),
+    });
+  }
 }
 
 // people (directors and actors)
@@ -378,13 +645,11 @@ function claimSlug(kind, name) {
 }
 
 const directorIndex = [];
-for (const [name, films] of groupPeople((m) => (m.director ? [m.director] : []), MIN_DIRECTOR_FILMS)) {
-  const slug = claimSlug("director", name);
-  if (!slug) continue;
+for (const p of directorPages.values()) {
+  const { name, films, path } = p;
   const all = films.slice().sort(byRank);
   const list = all.slice(0, CAP.director);
   const years = films.map((m) => m.year);
-  const path = `/director/${slug}`;
   directorIndex.push({ path, name, count: films.length });
   await emit({
     path,
@@ -397,21 +662,17 @@ for (const [name, films] of groupPeople((m) => (m.director ? [m.director] : []),
     }),
     list,
     crumbs: [HOME, RANKINGS, { name: "Directors", path: "/directors" }, { name, path }],
-    related: [
-      { heading: "Browse", links: [{ path: "/directors", name: "All directors" }, { path: "/best", name: "All rankings" }] },
-    ],
+    related: personRelated(p, "director"),
     openIn: appLink({ q: name }),
   });
 }
 
 const actorIndex = [];
-for (const [name, films] of groupPeople((m) => m.cast, MIN_ACTOR_FILMS)) {
-  const slug = claimSlug("actor", name);
-  if (!slug) continue;
+for (const p of actorPages.values()) {
+  const { name, films, path } = p;
   const all = films.slice().sort(byRank);
   const list = all.slice(0, CAP.actor);
   const years = films.map((m) => m.year);
-  const path = `/actor/${slug}`;
   actorIndex.push({ path, name, count: films.length });
   await emit({
     path,
@@ -424,9 +685,7 @@ for (const [name, films] of groupPeople((m) => m.cast, MIN_ACTOR_FILMS)) {
     }),
     list,
     crumbs: [HOME, RANKINGS, { name: "Actors", path: "/actors" }, { name, path }],
-    related: [
-      { heading: "Browse", links: [{ path: "/actors", name: "All actors" }, { path: "/best", name: "All rankings" }] },
-    ],
+    related: personRelated(p, "actor"),
     openIn: appLink({ q: name }),
   });
 }
@@ -471,8 +730,29 @@ await emitIndex({
     { heading: "By genre", links: GENRES.map(genreLink) },
     { heading: "By year", links: yearList.slice().reverse().map(yearLink) },
     { heading: "People", links: [{ path: "/directors", name: "All directors" }, { path: "/actors", name: "All actors" }] },
+    { heading: "Critics vs audiences", links: [{ path: "/split", name: "Where critics and audiences disagree" }] },
   ],
 });
+{
+  const hubLinks = (kind) =>
+    [null, ...GENRES]
+      .filter((genre) => splitCounts.has(splitPath(kind, genre)))
+      .map((genre) => ({
+        path: splitPath(kind, genre),
+        name: genre ? `${genre}` : `All genres (${splitCounts.get(splitPath(kind, null))} films)`,
+      }));
+  await emitIndex({
+    path: "/split",
+    title: "Where Critics and Audiences Disagree: IMDb vs Metacritic | Movie Auditor",
+    h1: "Where Critics and Audiences Disagree",
+    intro: `Movies with the widest gap between IMDb audience scores and Metacritic critic scores, at least ${MIN_SPLIT_GAP} points apart, from films with ${MIN_SPLIT_VOTES.toLocaleString("en-US")} or more IMDb votes. Two lists: ${splitKinds.critics.phrase.toLowerCase()}, and ${splitKinds.audiences.phrase.toLowerCase()}.`,
+    crumbs: [HOME, RANKINGS, { name: "Critics vs audiences", path: "/split" }],
+    groups: [
+      { heading: `Movies ${splitKinds.critics.phrase}`, links: hubLinks(splitKinds.critics) },
+      { heading: `Movies ${splitKinds.audiences.phrase}`, links: hubLinks(splitKinds.audiences) },
+    ],
+  });
+}
 await emitIndex({
   path: "/directors",
   title: "Movie Directors Ranked by Their Films' Ratings | Movie Auditor",
@@ -502,5 +782,5 @@ ${[...urls]
 await writeFile(join(DIST, "sitemap.xml"), sitemap);
 
 console.log(
-  `Wrote ${written.length} static pages (${yearList.length} years, ${decadeList.length} decades, ${GENRES.length} genres, ${directorIndex.length} directors, ${actorIndex.length} actors) and a ${urls.size}-URL sitemap.`,
+  `Wrote ${written.length} static pages (${yearList.length} years, ${decadeList.length} decades, ${GENRES.length} genres, ${directorIndex.length} directors, ${actorIndex.length} actors, ${combos.length} decade+genre, ${splitCounts.size + 1} critics-vs-audiences) and a ${urls.size}-URL sitemap.`,
 );
