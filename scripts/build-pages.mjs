@@ -25,6 +25,7 @@ const catalog = JSON.parse(
 );
 const movies = catalog.movies;
 const lastmod = String(catalog.generatedAt).slice(0, 10);
+const UPDATED = new Date(catalog.generatedAt).toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
 // ---------- helpers ----------
 const esc = (s) =>
@@ -81,15 +82,35 @@ function stats(list) {
 const CAVEAT =
   "Our catalog covers roughly the 8,800 most-rated films on TMDB, so lesser-known titles may be missing. Order uses a confidence-weighted IMDb score so a perfect score from a handful of votes does not beat a well-established classic; the scores shown are the raw ones.";
 
+// The best-ranked films each get their own page. Lists link to these pages
+// instead of straight into the app, which gives every film page inbound links.
+const MOVIE_PAGE_COUNT = 1500;
+const moviePaths = new Map();
+{
+  const used = new Set();
+  for (const m of movies.slice().sort(byRank).slice(0, MOVIE_PAGE_COUNT)) {
+    const base = slugify(m.title);
+    if (!base) continue;
+    let slug = `${base}-${m.year}`;
+    if (used.has(slug)) slug += `-${m.id}`;
+    used.add(slug);
+    moviePaths.set(m.id, `/movie/${slug}`);
+  }
+}
+const filmHref = (m) => moviePaths.get(m.id) ?? `/?q=${encodeURIComponent(m.title)}`;
+
+// Keep the brand suffix only when the whole title still fits a search result.
+const BRAND = " | Movie Auditor";
+const brandTitle = (t) => (t.length + BRAND.length <= 64 ? t + BRAND : t);
+
 // ---------- page template ----------
 function renderPage({ path, title, description, h1, intro, list, related, crumbs, openIn, showGap = false, note = CAVEAT }) {
   const url = SITE + path;
   const rows = list
     .map((m, i) => {
-      const q = encodeURIComponent(m.title);
       return `<tr>
 <td class="n">${i + 1}</td>
-<td class="t"><a href="/?q=${q}">${esc(m.title)}</a> <span class="y">'${m.year}</span></td>
+<td class="t"><a href="${filmHref(m)}">${esc(m.title)}</a> <span class="y">'${m.year}</span></td>
 <td class="g">${esc(m.genres.join(" / ") || "-")}</td>
 <td class="s">${fmt.imdb(m.imdb)}</td>
 <td class="s">${fmt.rt(m.rtCritic)}</td>
@@ -151,13 +172,13 @@ function renderPage({ path, title, description, h1, intro, list, related, crumbs
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${esc(title)}</title>
+<title>${esc(brandTitle(title))}</title>
 <meta name="description" content="${esc(description)}" />
 <link rel="canonical" href="${url}" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Movie Auditor" />
-<meta property="og:title" content="${esc(title)}" />
+<meta property="og:title" content="${esc(brandTitle(title))}" />
 <meta property="og:description" content="${esc(description)}" />
 <meta property="og:url" content="${url}" />
 <meta property="og:image" content="${SITE}/og-image.png" />
@@ -214,8 +235,9 @@ td.n{color:var(--dim);width:32px}td.t a{color:var(--text);font-weight:600}td.t a
 td.s{font-family:"JetBrains Mono",monospace;white-space:nowrap}
 .note{font-size:12px;color:var(--dim);max-width:760px;margin-top:18px}
 .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.score{border:1px solid var(--line);border-radius:6px;padding:12px 14px}.score b{display:block;font:700 26px "JetBrains Mono",monospace}.score span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
 footer{max-width:1000px;margin:30px auto 0;padding:16px 20px 30px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
-@media(max-width:600px){h1{font-size:21px}main{padding:14px}table{min-width:0}th:nth-child(3),td.g,th:nth-child(8),td.d{display:none}td.s{padding-right:6px}th{padding-right:6px}}
+@media(max-width:600px){.scores{grid-template-columns:repeat(2,1fr)}h1{font-size:21px}main{padding:14px}table{min-width:0}th:nth-child(3),td.g,th:nth-child(8),td.d{display:none}td.s{padding-right:6px}th{padding-right:6px}}
 `;
 
 // ---------- collect pages ----------
@@ -235,7 +257,9 @@ function describe(prefix, list, n) {
   const top = list[0];
   const bit = top ? ` #1: ${top.title} (IMDb ${fmt.imdb(top.imdb)}).` : "";
   const d = `${prefix} Scores from IMDb, Rotten Tomatoes, Metacritic and TMDB side by side.${bit}`;
-  return d.length > 158 ? d.slice(0, 155) + "..." : d;
+  if (d.length > 158) return d.slice(0, 155) + "...";
+  const fresh = ` Updated ${UPDATED}.`;
+  return d.length + fresh.length <= 158 ? d + fresh : d;
 }
 
 function introText({ lead, total, list }) {
@@ -453,7 +477,7 @@ for (const y of yearList) {
   const dec = Math.floor(y / 10) * 10;
   await emit({
     path: `/best/${y}`,
-    title: `Best Movies of ${y}, Ranked | Movie Auditor`,
+    title: `Best Movies of ${y}: Top ${list.length} Ranked`,
     description: describe(`The ${list.length} best movies of ${y}, ranked.`, list),
     h1: `Best Movies of ${y}, Ranked by IMDb, Rotten Tomatoes, Metacritic and TMDB`,
     intro: introText({
@@ -481,7 +505,7 @@ for (const d of decadeList) {
   const list = all.slice(0, CAP.decade);
   await emit({
     path: `/best/${d}s`,
-    title: `Best Movies of the ${d}s, Ranked | Movie Auditor`,
+    title: `Best Movies of the ${d}s: Top ${list.length} Ranked`,
     description: describe(`The ${list.length} best movies of the ${d}s, ranked.`, list),
     h1: `Best Movies of the ${d}s, Ranked by IMDb, Rotten Tomatoes, Metacritic and TMDB`,
     intro: introText({
@@ -511,7 +535,7 @@ for (const g of GENRES) {
   const list = all.slice(0, CAP.genre);
   await emit({
     path: `/best/${slugify(g)}`,
-    title: `Best ${g} Movies of All Time, Ranked | Movie Auditor`,
+    title: `Best ${g} Movies of All Time: Top ${list.length} Ranked`,
     description: describe(`The ${list.length} best ${g.toLowerCase()} movies, ranked.`, list),
     h1: `Best ${g} Movies of All Time, Ranked by IMDb, Rotten Tomatoes, Metacritic and TMDB`,
     intro: introText({
@@ -538,7 +562,7 @@ for (const c of combos) {
   const g = c.g;
   await emit({
     path: c.path,
-    title: `Best ${g} Movies of the ${c.d}s, Ranked | Movie Auditor`,
+    title: `Best ${g} Movies of the ${c.d}s: Top ${list.length} Ranked`,
     description: describe(`The ${list.length} best ${g.toLowerCase()} movies of the ${c.d}s, ranked.`, list),
     h1: `Best ${g} Movies of the ${c.d}s, Ranked by IMDb, Rotten Tomatoes, Metacritic and TMDB`,
     intro: introText({
@@ -590,7 +614,7 @@ for (const kind of Object.values(splitKinds)) {
     const otherPath = splitPath(other, genre);
     await emit({
       path,
-      title: `${label} ${kind.phrase} | Movie Auditor`,
+      title: `${label} ${kind.phrase}`,
       description: describe(
         `${all.length} ${genre ? genre.toLowerCase() + " " : ""}movies where ${kind.short}, ranked by the gap.`,
         list,
@@ -653,7 +677,7 @@ for (const p of directorPages.values()) {
   directorIndex.push({ path, name, count: films.length });
   await emit({
     path,
-    title: `${name} Movies Ranked, Best to Worst | Movie Auditor`,
+    title: `${name} Movies Ranked: All ${films.length} Films, Best to Worst`,
     description: describe(`Every ${name} film in our catalog, ranked best to worst.`, list),
     h1: `${name} Movies Ranked: IMDb, Rotten Tomatoes, Metacritic and TMDB`,
     intro: introText({
@@ -676,7 +700,7 @@ for (const p of actorPages.values()) {
   actorIndex.push({ path, name, count: films.length });
   await emit({
     path,
-    title: `${name} Movies Ranked, Best to Worst | Movie Auditor`,
+    title: `${name} Movies Ranked: ${films.length} Films, Best to Worst`,
     description: describe(`${name}'s best movies in our catalog, ranked.`, list),
     h1: `${name} Movies Ranked: IMDb, Rotten Tomatoes, Metacritic and TMDB`,
     intro: introText({
@@ -690,15 +714,181 @@ for (const p of actorPages.values()) {
   });
 }
 
+// ---------- film pages ----------
+const genreSorted = new Map(GENRES.map((g) => [g, movies.filter((m) => m.genres.includes(g)).sort(byRank)]));
+const yearSorted = new Map([...byYear].map(([y, l]) => [y, l.slice().sort(byRank)]));
+const ordinalOf = (list, m) => list.findIndex((x) => x.id === m.id) + 1;
+
+function filmLinks(films, limit) {
+  return films.slice(0, limit).map((f) => ({ path: filmHref(f), name: `${f.title} (${f.year})` }));
+}
+
+function filmIntro(m) {
+  const g = m.genres.slice(0, 3).join(", ").toLowerCase();
+  let t = `<strong>${esc(m.title)}</strong> is a ${m.year}${g ? " " + esc(g) : ""} film`;
+  t += m.director ? ` directed by ${esc(m.director)}. ` : ". ";
+  const parts = [];
+  if (m.imdb != null) parts.push(`${fmt.imdb(m.imdb)} on IMDb`);
+  if (m.rtCritic != null) parts.push(`${fmt.rt(m.rtCritic)} on Rotten Tomatoes`);
+  if (m.metacritic != null) parts.push(`${fmt.meta(m.metacritic)} on Metacritic`);
+  if (m.tmdb != null) parts.push(`${fmt.tmdb(m.tmdb)} on TMDB`);
+  if (parts.length) t += `It scores ${parts.join(", ")}. `;
+  if (m.imdb != null && m.metacritic != null) {
+    const gap = Math.round(m.imdb * 10 - m.metacritic);
+    if (Math.abs(gap) >= 10)
+      t += `Audiences and critics disagree: scaled to 100, IMDb users give it ${Math.round(m.imdb * 10)} while Metacritic critics give it ${fmt.meta(m.metacritic)}, a gap of ${Math.abs(gap)} points in favor of ${gap > 0 ? "audiences" : "critics"}. `;
+    else t += `Audiences and critics largely agree: IMDb users and Metacritic critics are within ${Math.max(Math.abs(gap), 1)} points of each other once scaled to 100. `;
+  }
+  const yRank = ordinalOf(yearSorted.get(m.year), m);
+  t += `Ranked by confidence-weighted IMDb score, it is number ${yRank} of ${yearSorted.get(m.year).length.toLocaleString("en-US")} films from ${m.year} in our catalog`;
+  const best = m.genres
+    .map((g) => ({ g, rank: ordinalOf(genreSorted.get(g), m), total: genreSorted.get(g).length }))
+    .sort((x, y) => x.rank / x.total - y.rank / y.total)[0];
+  if (best) t += ` and number ${best.rank} of ${best.total.toLocaleString("en-US")} ${best.g.toLowerCase()} films`;
+  return t + ".";
+}
+
+function renderFilm(m, path) {
+  const url = SITE + path;
+  const title =
+    [
+      `${m.title} (${m.year}): IMDb, Rotten Tomatoes and Metacritic Scores`,
+      `${m.title} (${m.year}) Ratings: IMDb, RT, Metacritic`,
+      `${m.title} (${m.year}) Ratings`,
+    ].find((t) => t.length <= 62) ?? `${m.title} (${m.year}) Ratings`;
+  const bits = [];
+  if (m.imdb != null) bits.push(`${fmt.imdb(m.imdb)} on IMDb`);
+  if (m.rtCritic != null) bits.push(`${fmt.rt(m.rtCritic)} on Rotten Tomatoes`);
+  if (m.metacritic != null) bits.push(`${fmt.meta(m.metacritic)} on Metacritic`);
+  if (m.tmdb != null) bits.push(`${fmt.tmdb(m.tmdb)} on TMDB`);
+  let description = `${m.title} (${m.year}) scores ${bits.join(", ")}. See how critics and audiences compare.`;
+  if (description.length > 158) description = description.slice(0, 155) + "...";
+
+  const dirPage = m.director && directorPages.get(m.director);
+  const others = m.director
+    ? movies.filter((x) => x.director === m.director && x.id !== m.id).sort(byRank)
+    : [];
+  const dec = Math.floor(m.year / 10) * 10;
+  const g0 = m.genres[0];
+  const similar = g0
+    ? genreSorted.get(g0).filter((x) => x.id !== m.id && Math.floor(x.year / 10) * 10 === dec)
+    : [];
+  const cast = m.cast.slice(0, 8).map((c) => {
+    const a = actorPages.get(c);
+    return a ? personLink(a) : null;
+  });
+  const castNames = m.cast.slice(0, 8);
+  const castHtml = castNames
+    .map((c, i) => (cast[i] ? `<a href="${cast[i].path}">${esc(c)}</a>` : esc(c)))
+    .join(", ");
+
+  const crumbs = [
+    HOME,
+    RANKINGS,
+    ...(yearList.includes(m.year) ? [{ name: String(m.year), path: `/best/${m.year}` }] : []),
+    { name: m.title, path },
+  ];
+  const ld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: SITE + c.path })),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Movie",
+      name: m.title,
+      dateCreated: String(m.year),
+      ...(m.director ? { director: { "@type": "Person", name: m.director } } : {}),
+      ...(castNames.length ? { actor: castNames.map((n) => ({ "@type": "Person", name: n })) } : {}),
+      ...(m.genres.length ? { genre: m.genres } : {}),
+    },
+  ];
+
+  const card = (label, value) => `<div class="score"><b>${value}</b><span>${label}</span></div>`;
+  const groups = [
+    ...(others.length
+      ? [{ heading: `More from ${m.director}`, links: [...filmLinks(others, 6), ...(dirPage ? [{ path: dirPage.path, name: `All ${m.director} films` }] : [])] }]
+      : []),
+    { heading: `More ${g0 ? g0.toLowerCase() + " " : ""}films of the ${dec}s`, links: filmLinks(similar, 8) },
+    {
+      heading: "Browse",
+      links: [
+        ...(yearList.includes(m.year) ? [yearLink(m.year)] : []),
+        ...(decadeList.includes(dec) ? [decadeLink(dec)] : []),
+        ...m.genres.slice(0, 3).map(genreLink),
+        ...(g0 && comboByKey.get(`${g0}|${dec}`) ? [comboLink(comboByKey.get(`${g0}|${dec}`))] : []),
+        { path: "/split", name: "Critics vs audiences" },
+      ],
+    },
+  ].filter((g) => g.links.length > 0);
+
+  const crumbHtml = crumbs
+    .map((c, i) => (i === crumbs.length - 1 ? `<span>${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`))
+    .join(" &rsaquo; ");
+  const openIn = appLink({ q: m.title });
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${esc(brandTitle(title))}</title>
+<meta name="description" content="${esc(description)}" />
+<link rel="canonical" href="${url}" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Movie Auditor" />
+<meta property="og:title" content="${esc(brandTitle(title))}" />
+<meta property="og:description" content="${esc(description)}" />
+<meta property="og:url" content="${url}" />
+<meta property="og:image" content="${SITE}/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>${CSS}</style>
+<script type="application/ld+json">${jsonLd(ld[0])}</script>
+<script type="application/ld+json">${jsonLd(ld[1])}</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">Movie <span>Auditor</span></a><nav><a href="/best">Rankings</a><a href="${openIn}">Open interactive table</a></nav></header>
+<main>
+<p class="crumbs">${crumbHtml}</p>
+<h1>${esc(m.title)} (${m.year}): Scores Across IMDb, Rotten Tomatoes, Metacritic and TMDB</h1>
+<div class="scores">${card("IMDb", fmt.imdb(m.imdb))}${card("Tomatometer", fmt.rt(m.rtCritic))}${card("Metacritic", fmt.meta(m.metacritic))}${card("TMDB", fmt.tmdb(m.tmdb))}</div>
+<p class="intro">${filmIntro(m)}</p>
+${castNames.length ? `<p class="intro"><strong>Billed cast:</strong> ${castHtml}.</p>` : ""}
+<p><a class="cta" href="${openIn}">Compare it with other films in the interactive table</a></p>
+<p class="note">${esc(CAVEAT)}</p>
+${groups.map((grp) => `<section><h2>${esc(grp.heading)}</h2><p class="links">${grp.links.map((l) => `<a href="${l.path}">${esc(l.name)}</a>`).join(" ")}</p></section>`).join("\n")}
+</main>
+<footer>This product uses the TMDB API but is not endorsed or certified by TMDB. Additional data from OMDb. <a href="/">Movie Auditor</a></footer>
+</body>
+</html>
+`;
+}
+
+for (const m of movies) {
+  const path = moviePaths.get(m.id);
+  if (!path) continue;
+  const file = join(DIST, path.replace(/^\//, ""), "index.html");
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, renderFilm(m, path));
+  urls.add(path);
+  written.push(path);
+}
+
 // index pages: every generated page is reachable in two clicks from the app
 function indexPage({ path, title, h1, intro, groups, crumbs }) {
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${esc(title)}</title>
+<title>${esc(brandTitle(title))}</title>
 <meta name="description" content="${esc(intro)}" />
 <link rel="canonical" href="${SITE + path}" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<meta property="og:title" content="${esc(title)}" /><meta property="og:description" content="${esc(intro)}" /><meta property="og:url" content="${SITE + path}" /><meta property="og:image" content="${SITE}/og-image.png" />
+<meta property="og:title" content="${esc(brandTitle(title))}" /><meta property="og:description" content="${esc(intro)}" /><meta property="og:url" content="${SITE + path}" /><meta property="og:image" content="${SITE}/og-image.png" />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
 <style>${CSS}</style><script defer src="/_vercel/insights/script.js"></script></head>
 <body><header class="top"><a class="brand" href="/">Movie <span>Auditor</span></a><nav><a href="/best">Rankings</a><a href="/">Open interactive table</a></nav></header>
@@ -721,7 +911,7 @@ async function emitIndex(page) {
 const byName = (a, b) => a.name.localeCompare(b.name);
 await emitIndex({
   path: "/best",
-  title: "Best Movies Ranked by Year, Decade and Genre | Movie Auditor",
+  title: "Best Movies Ranked by Year, Decade and Genre",
   h1: "Best Movies, Ranked Across IMDb, Rotten Tomatoes, Metacritic and TMDB",
   intro: "Browse ranked lists of the best movies by year, decade, genre, director and actor, with all four rating sources side by side.",
   crumbs: [HOME, RANKINGS],
@@ -743,7 +933,7 @@ await emitIndex({
       }));
   await emitIndex({
     path: "/split",
-    title: "Where Critics and Audiences Disagree: IMDb vs Metacritic | Movie Auditor",
+    title: "Where Critics and Audiences Disagree: IMDb vs Metacritic",
     h1: "Where Critics and Audiences Disagree",
     intro: `Movies with the widest gap between IMDb audience scores and Metacritic critic scores, at least ${MIN_SPLIT_GAP} points apart, from films with ${MIN_SPLIT_VOTES.toLocaleString("en-US")} or more IMDb votes. Two lists: ${splitKinds.critics.phrase.toLowerCase()}, and ${splitKinds.audiences.phrase.toLowerCase()}.`,
     crumbs: [HOME, RANKINGS, { name: "Critics vs audiences", path: "/split" }],
@@ -755,7 +945,7 @@ await emitIndex({
 }
 await emitIndex({
   path: "/directors",
-  title: "Movie Directors Ranked by Their Films' Ratings | Movie Auditor",
+  title: "Movie Directors Ranked by Their Films' Ratings",
   h1: "Directors, With Every Film Ranked",
   intro: `${directorIndex.length} directors with ${MIN_DIRECTOR_FILMS} or more films in our catalog. Pick one to see their films ranked best to worst.`,
   crumbs: [HOME, RANKINGS, { name: "Directors", path: "/directors" }],
@@ -763,7 +953,7 @@ await emitIndex({
 });
 await emitIndex({
   path: "/actors",
-  title: "Actors and Their Best Movies, Ranked | Movie Auditor",
+  title: "Actors and Their Best Movies, Ranked",
   h1: "Actors, With Their Films Ranked",
   intro: `${actorIndex.length} actors billed in ${MIN_ACTOR_FILMS} or more films in our catalog. Pick one to see their films ranked best to worst.`,
   crumbs: [HOME, RANKINGS, { name: "Actors", path: "/actors" }],
@@ -782,5 +972,5 @@ ${[...urls]
 await writeFile(join(DIST, "sitemap.xml"), sitemap);
 
 console.log(
-  `Wrote ${written.length} static pages (${yearList.length} years, ${decadeList.length} decades, ${GENRES.length} genres, ${directorIndex.length} directors, ${actorIndex.length} actors, ${combos.length} decade+genre, ${splitCounts.size + 1} critics-vs-audiences) and a ${urls.size}-URL sitemap.`,
+  `Wrote ${written.length} static pages (${yearList.length} years, ${decadeList.length} decades, ${GENRES.length} genres, ${directorIndex.length} directors, ${actorIndex.length} actors, ${combos.length} decade+genre, ${moviePaths.size} films, ${splitCounts.size + 1} critics-vs-audiences) and a ${urls.size}-URL sitemap.`,
 );
