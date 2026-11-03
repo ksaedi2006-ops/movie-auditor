@@ -183,9 +183,6 @@ function renderPage({ path, title, description, h1, intro, list, related, crumbs
 <meta property="og:url" content="${url}" />
 <meta property="og:image" content="${SITE}/og-image.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>${CSS}</style>
 <script type="application/ld+json">${jsonLd(ld[0])}</script>
 <script type="application/ld+json">${jsonLd(ld[1])}</script>
@@ -215,8 +212,8 @@ ${relatedHtml}
 const CSS = `
 :root{--bg:#0a0a0a;--text:#ededed;--dim:#7e7e7e;--accent:#c9a227;--line:rgba(255,255,255,.08)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.intro a,.note a,footer a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(201,162,39,.55)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand{font-weight:700;font-size:17px;color:var(--text)}.brand span{color:var(--accent)}
 .top nav{display:flex;gap:18px;font-size:13px}
@@ -232,10 +229,10 @@ th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
 td{padding:9px 10px 9px 0;border-top:1px solid var(--line);vertical-align:top}
 td.n{color:var(--dim);width:32px}td.t a{color:var(--text);font-weight:600}td.t a:hover{color:var(--accent)}
 .y,td.g,td.d{color:var(--dim)}
-td.s{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+td.s{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:nowrap}
 .note{font-size:12px;color:var(--dim);max-width:760px;margin-top:18px}
 .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:0}
-.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.score{border:1px solid var(--line);border-radius:6px;padding:12px 14px}.score b{display:block;font:700 26px "JetBrains Mono",monospace}.score span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.score{border:1px solid var(--line);border-radius:6px;padding:12px 14px}.score b{display:block;font:700 26px ui-monospace,"SF Mono",Menlo,Consolas,monospace}.score span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
 footer{max-width:1000px;margin:30px auto 0;padding:16px 20px 30px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
 @media(max-width:600px){.scores{grid-template-columns:repeat(2,1fr)}h1{font-size:21px}main{padding:14px}table{min-width:0}th:nth-child(3),td.g,th:nth-child(8),td.d{display:none}td.s{padding-right:6px}th{padding-right:6px}}
 `;
@@ -844,9 +841,6 @@ function renderFilm(m, path) {
 <meta property="og:url" content="${url}" />
 <meta property="og:image" content="${SITE}/og-image.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>${CSS}</style>
 <script type="application/ld+json">${jsonLd(ld[0])}</script>
 <script type="application/ld+json">${jsonLd(ld[1])}</script>
@@ -889,7 +883,6 @@ function indexPage({ path, title, h1, intro, groups, crumbs }) {
 <link rel="canonical" href="${SITE + path}" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta property="og:title" content="${esc(brandTitle(title))}" /><meta property="og:description" content="${esc(intro)}" /><meta property="og:url" content="${SITE + path}" /><meta property="og:image" content="${SITE}/og-image.png" />
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
 <style>${CSS}</style><script defer src="/_vercel/insights/script.js"></script></head>
 <body><header class="top"><a class="brand" href="/">Movie <span>Auditor</span></a><nav><a href="/best">Rankings</a><a href="/">Open interactive table</a></nav></header>
 <main><p class="crumbs">${crumbs.map((c, i) => (i === crumbs.length - 1 ? `<span>${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join(" &rsaquo; ")}</p>
