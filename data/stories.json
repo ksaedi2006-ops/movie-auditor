@@ -1,5 +1,41 @@
 [
  {
+  "date": "2026-11-16",
+  "slug": "2026-11-16",
+  "title": "Catalog update, November 16, 2026: 23 new films and 2 big IMDb moves",
+  "summary": "What changed in the Movie Auditor catalog this week: 23 new films and 2 big IMDb moves.",
+  "sections": [
+   {
+    "heading": "New in the catalog",
+    "text": "23 films joined the catalog since the last refresh. The most-voted newcomer is The Manchurian Candidate (2004).",
+    "ids": [
+     14462,
+     950028,
+     431693,
+     1220564,
+     1384216,
+     17809,
+     13554,
+     9941,
+     31402,
+     51863
+    ]
+   },
+   {
+    "heading": "Biggest IMDb score moves",
+    "text": "2 films moved by 0.2 points or more on IMDb since the last refresh.",
+    "bullets": [
+     "Coyote vs. Acme (2026): 7.6 to 7.3",
+     "Insidious: Out of the Further (2026): 6.2 to 6.0"
+    ],
+    "ids": [
+     1204680,
+     1291595
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-11-09",
   "slug": "2026-11-09",
   "title": "Catalog update, November 9, 2026: 10 new films",
