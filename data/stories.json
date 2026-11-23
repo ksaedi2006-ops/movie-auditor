@@ -1,5 +1,29 @@
 [
  {
+  "date": "2026-11-23",
+  "slug": "2026-11-23",
+  "title": "Catalog update, November 23, 2026: 29 new films",
+  "summary": "What changed in the Movie Auditor catalog this week: 29 new films.",
+  "sections": [
+   {
+    "heading": "New in the catalog",
+    "text": "29 films joined the catalog since the last refresh. The most-voted newcomer is Heart of the Beast (2026).",
+    "ids": [
+     1263337,
+     7514,
+     25241,
+     4286,
+     24751,
+     20088,
+     83746,
+     100299,
+     38811,
+     41487
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-11-16",
   "slug": "2026-11-16",
   "title": "Catalog update, November 16, 2026: 23 new films and 2 big IMDb moves",
