@@ -1,5 +1,29 @@
 [
  {
+  "date": "2026-11-30",
+  "slug": "2026-11-30",
+  "title": "Catalog update, November 30, 2026: 11 new films",
+  "summary": "What changed in the Movie Auditor catalog this week: 11 new films.",
+  "sections": [
+   {
+    "heading": "New in the catalog",
+    "text": "11 films joined the catalog since the last refresh. The most-voted newcomer is The Hobbit: The Desolation of Smaug (2013).",
+    "ids": [
+     57158,
+     7972,
+     9346,
+     814776,
+     16769,
+     28431,
+     32113,
+     75888,
+     50904,
+     188781
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-11-23",
   "slug": "2026-11-23",
   "title": "Catalog update, November 23, 2026: 29 new films",
