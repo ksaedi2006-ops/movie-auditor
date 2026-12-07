@@ -1,5 +1,29 @@
 [
  {
+  "date": "2026-12-07",
+  "slug": "2026-12-07",
+  "title": "Catalog update, December 7, 2026: 21 new films",
+  "summary": "What changed in the Movie Auditor catalog this week: 21 new films.",
+  "sections": [
+   {
+    "heading": "New in the catalog",
+    "text": "21 films joined the catalog since the last refresh. The most-voted newcomer is Tinker Tailor Soldier Spy (2011).",
+    "ids": [
+     49517,
+     14462,
+     12180,
+     9271,
+     1175942,
+     2148,
+     15785,
+     50030,
+     14241,
+     26635
+    ]
+   }
+  ]
+ },
+ {
   "date": "2026-11-30",
   "slug": "2026-11-30",
   "title": "Catalog update, November 30, 2026: 11 new films",
