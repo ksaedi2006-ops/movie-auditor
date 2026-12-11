@@ -6,7 +6,9 @@
 // live TMDB call, for the synopsis/cast/trailer/providers shown on tap.
 export default async function handler(req, res) {
   const id = req.query.id;
-  if (!id || !/^\d+$/.test(String(id))) {
+  // Extra parameters are rejected too: each new query string is a cache miss,
+  // so they would let anyone force unlimited calls to TMDB.
+  if (!id || !/^\d{1,9}$/.test(String(id)) || Object.keys(req.query).length > 1) {
     return res.status(400).json({ error: "Invalid movie id" });
   }
 
